@@ -6,7 +6,7 @@
         "loc": [
           "body"
         ],
-        "msg": "Trisomy BMI reference data does not exist > 18.82 y.",
+        "msg": "Trisomy BMI reference data does not exist > 18.92 y.",
         "type": "value_error"
       }
     ]
