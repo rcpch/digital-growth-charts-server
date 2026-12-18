@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Run the same pinned scanner locally and in CI. Use --offline without a token.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+exec zizmor --strict-collection "$@" .
