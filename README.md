@@ -13,6 +13,24 @@ s/compatibility-test  # test candidate responses against supported chart compone
 s/down    # stop it
 ```
 
+## Replacing the gateway's key
+
+In production, the server only accepts calls that carry the key API Management adds to them. Without a key set, as in local development, it accepts any call. `/` is always open, as a health check.
+
+| Environment variable | Purpose |
+| --- | --- |
+| `AUTHORIZATION_KEY` | The key in use |
+| `AUTHORIZATION_KEY_NEXT` | A second key, accepted as well while the first is being replaced |
+
+To replace the key without rejecting customers' calls:
+
+1. Set `AUTHORIZATION_KEY_NEXT` to the new key on the Container App, stored as a secret.
+2. Save `Bearer <new key>` as a secret named value in API Management, and use it for the `Authorization` header in the policy of every revision of the growth charts API.
+3. Check that calls through API Management still work.
+4. Set `AUTHORIZATION_KEY` to the new key, stored as a secret, and remove `AUTHORIZATION_KEY_NEXT`. The old key then stops working.
+
+Never write a real key in this repository, an issue or a pull request.
+
 ## Checking a dependency upgrade before it ships
 
 The pytest suite (`s/test`) proves specific, hand-picked fixtures return specific values. It does not sweep the input space, so a change in the pinned `rcpchgrowth` version could alter server behaviour somewhere the fixtures do not cover, without any test noticing.

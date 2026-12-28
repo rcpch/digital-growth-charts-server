@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import os
+import secrets
 
 # third party imports
 from fastapi import FastAPI, Request
@@ -29,8 +30,14 @@ from server_metadata import API_SERVER_COMMIT, API_SERVER_VERSION
 
 version = API_SERVER_VERSION
 
-# To ensure the API can only be accessed in production via our API gateway
-authorization_key = os.getenv('AUTHORIZATION_KEY')
+# To ensure the API can only be accessed in production via our API gateway.
+# Either key is accepted, so that one can be replaced without rejecting calls.
+def load_authorization_keys():
+    keys = (os.getenv('AUTHORIZATION_KEY'), os.getenv('AUTHORIZATION_KEY_NEXT'))
+    return [key for key in keys if key]
+
+
+authorization_keys = load_authorization_keys()
 
 # Declare the FastAPI app
 app = FastAPI(
@@ -54,12 +61,13 @@ app.add_middleware(
 @app.middleware("http")
 async def authorization_key_middleware(request, call_next):
     # Homepage always open to act as the healthcheck
-    if not authorization_key or request.url.path == '/':
+    if not authorization_keys or request.url.path == '/':
         return await call_next(request)
 
-    if request.headers.get("Authorization") == f"Bearer {authorization_key}":
+    supplied = request.headers.get("Authorization", "").encode()
+    if any(secrets.compare_digest(supplied, f"Bearer {key}".encode()) for key in authorization_keys):
         return await call_next(request)
-    
+
     return JSONResponse(status_code=403, content={"detail": "Forbidden"})
 
 @app.middleware("http")
