@@ -1,9 +1,11 @@
 # standard imports
 from datetime import date, datetime
+from math import isfinite
 from typing import Optional, Literal, Union, List
 
 # third party imports
-from pydantic import BaseModel, Field, field_validator, model_validator, PrivateAttr
+from pydantic import BaseModel, Field, field_validator, model_validator, PrivateAttr, ValidationError
+from pydantic_core import PydanticCustomError
 from pydantic_core.core_schema import FieldValidationInfo
 
 
@@ -123,6 +125,14 @@ cole_centiles = COLE_TWO_THIRDS_SDS_NINE_CENTILES
 three_percent_centiles = THREE_PERCENT_CENTILES
 
 
+def number_error(location, message, value):
+    return {
+        "type": PydanticCustomError("value_error", message),
+        "loc": location,
+        "input": value,
+    }
+
+
 class ChartCoordinateRequest(BaseModel):
     sex: Literal["male", "female"] = Field(
         ...,
@@ -134,7 +144,7 @@ class ChartCoordinateRequest(BaseModel):
     )
     is_sds: bool = Field(
         False,
-        description="Boolean flag (default False) referring to centile_format. If custom lines requested as SDS, rather than as centiles, set this to True."
+        description="By default each number in centile_format must be a centile greater than 0 and less than 100. Set is_sds to true for a list of finite standard deviation scores (SDS), for example [-2, 0, 2]. A list that produces infinity or NaN returns 422. Individual points on a valid curve may have a null y value."
     )
     centile_format: Optional[
         Union[Literal["cole-nine-centiles", "extended-who-centiles", "three-percent-centiles", "five-percent-centiles", "eighty-five-percent-centiles"], List[float]]
@@ -143,23 +153,49 @@ class ChartCoordinateRequest(BaseModel):
         description="Optional selection of centile format using 9 centile standard ['cole-nine-centiles'], or 'extended-who-centiles' [1, 3, 5, 10, 15, 50, 85, 90, 95, 97, 99], 'three-percent-centiles' [3.0, 10.0, 25.0, 50.0, 75.0, 90.0, 97.0], five-percent-centiles [5.0, 10.0, 25.0, 50.0, 75.0, 90.0, 95.0] or eight-five-percent-centiles as used in CDC BMI [3.0, 5.0, 10.0, 25.0, 50.0, 75.0, 85, 90.0, 95, 98.0, 99.0, 99.9, 99.99] or accepts a list of floats as a custom centile format e.g. [7/10/20/30/40/50/60/70/80/90/93]. Defaults to cole-nine-centiles"
     )
 
-    @model_validator(mode='after')
-    def custom_centiles_must_not_exceed_fifteen(cls, values):
-        centile_format = values.centile_format
-        is_sds = values.is_sds
+    @field_validator("centile_format", mode="before")
+    @classmethod
+    def reject_overflow_before_union_validation(cls, value):
+        # Identify overflow by index even when a different item fails to parse.
+        if isinstance(value, list):
+            errors = [
+                number_error((i,), "Use a finite number, for example 1.", item)
+                for i, item in enumerate(value)
+                if isinstance(item, float) and not isfinite(item)
+            ]
+            if errors:
+                raise ValidationError.from_exception_data(cls.__name__, errors)
+        return value
 
-        if isinstance(centile_format, list):
-            if len(centile_format) > 15:
-                raise ValueError("Centile/SDS formats cannot exceed 15 items.")
-            if len(centile_format) < 1:
-                raise ValueError(
-                    "Empty list. Please provide at least one value or one of the standard collection flags."
-                )
-            if not is_sds:
-                for cent in centile_format:
-                    if cent < 0:
-                        raise ValueError("Centile values cannot be negative.")
-        return values
+    @model_validator(mode="after")
+    def validate_custom_lines(self):
+        if not isinstance(self.centile_format, list):
+            return self
+        if len(self.centile_format) > 15:
+            raise ValueError("Centile/SDS formats cannot exceed 15 items.")
+        if not self.centile_format:
+            raise ValueError(
+                "Empty list. Please provide at least one value or one of the standard collection flags."
+            )
+
+        errors = []
+        for i, number in enumerate(self.centile_format):
+            if self.is_sds:
+                if isfinite(number):
+                    continue
+                msg = "Use a finite SDS, for example 0."
+            elif not 0 < number < 100:
+                msg = "Use a centile greater than 0 and less than 100, for example 50."
+                if number == 0 and len(self.centile_format) == 1:
+                    msg += " For an SDS of 0, set is_sds to true."
+            elif number / 100 == 0:
+                msg = "This centile is too close to 0 to plot. Try a centile closer to 50."
+            else:
+                continue
+            errors.append(number_error(("centile_format", i), msg, number))
+        if errors:
+            raise ValidationError.from_exception_data(type(self).__name__, errors)
+        return self
 
 
 class FictionalChildRequest(BaseModel):
@@ -216,7 +252,7 @@ class FictionalChildRequest(BaseModel):
     )
     start_sds: Optional[float] = Field(
         0,
-        description="Starting SDS as float. SDS value at which fictional data starts."
+        description="Starting standard deviation score (SDS). Use a finite number, for example 0. The generated measurements must remain finite throughout the requested age range, including any drift or noise."
     )
     drift: bool = Field(
         False,
@@ -234,6 +270,14 @@ class FictionalChildRequest(BaseModel):
         0.005,
         description="Noise range as float. Prescribes the amount of measurement error generated randomly. Default is 0.5%"
     )
+
+    @field_validator("start_sds", "drift_range", "noise_range")
+    @classmethod
+    def finite_number(cls, value, info):
+        if value is not None and not isfinite(value):
+            msg = f"Use a finite number for {info.field_name}, for example 0."
+            raise ValidationError.from_exception_data(cls.__name__, [number_error((), msg, value)])
+        return value
 
 
 class MidParentalHeightRequest(BaseModel):

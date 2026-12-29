@@ -1,0 +1,17 @@
+{
+  "body": {
+    "detail": [
+      {
+        "input": 9.0,
+        "loc": [
+          "body",
+          "start_sds"
+        ],
+        "msg": "CDC BMI measurements cannot be generated with start_sds set to 9. Try a value closer to 0.",
+        "type": "value_error"
+      }
+    ]
+  },
+  "content_type": "application/json",
+  "status_code": 422
+}

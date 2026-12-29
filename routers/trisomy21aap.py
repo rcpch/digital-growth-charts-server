@@ -23,6 +23,7 @@ from rcpchgrowth.constants.reference_constants import TRISOMY_21_AAP
 from schemas import MeasurementRequest, BulkMeasurementRequest, ChartCoordinateRequest, FictionalChildRequest
 from .validate_observation_value import validate_observation_value, MAX_BULK_OBSERVATIONS, validate_bulk_observations
 from .utils import format_error
+from .plottable import chart_error, chart_response, fictional_response
 
 # set up the API router
 trisomy_21_aap = APIRouter(
@@ -209,11 +210,8 @@ def trisomy_21_aap_chart_coordinates(chartParams: ChartCoordinateRequest):
                 sex=chartParams.sex,
                 is_sds=chartParams.is_sds,
             )
-        except:
-            raise HTTPException(
-                status_code=422,
-                detail=f"Error creating {chartParams.sex} {chartParams.measurement_method} trisomy-21-aap chart on the server, using {chartParams.centile_format} centile format.",
-            )
+        except Exception as exc:
+            raise chart_error("Trisomy 21 AAP", chartParams) from exc
     else:
         chart_data_file = Path(
             f"chart-data/{chartParams.centile_format}-{constants.TRISOMY_21_AAP}-{chartParams.sex}-{chartParams.measurement_method}.json"
@@ -232,7 +230,7 @@ def trisomy_21_aap_chart_coordinates(chartParams: ChartCoordinateRequest):
                 status_code=422,
                 detail=f"Item not found: chart-data/{chartParams.centile_format}-{constants.TRISOMY_21_AAP}-{chartParams.sex}-{chartParams.measurement_method}.json",
             )
-    return {"centile_data": chart_data}
+    return chart_response("Trisomy 21 AAP", chartParams, chart_data)
 
 
 @trisomy_21_aap.post(
@@ -261,9 +259,9 @@ def fictional_child_data(fictional_child_request: FictionalChildRequest):
             noise_range=fictional_child_request.noise_range,
             reference=constants.TRISOMY_21_AAP,
         )
-        return life_course_fictional_child_data
     except:
         raise HTTPException(
             status_code=422,
             detail=f"Not possible to create trisomy-21-aap fictional child data.",
         )
+    return fictional_response("Trisomy 21 AAP", fictional_child_request, life_course_fictional_child_data)

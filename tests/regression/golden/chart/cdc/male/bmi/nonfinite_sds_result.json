@@ -1,0 +1,18 @@
+{
+  "body": {
+    "detail": [
+      {
+        "input": 20.0,
+        "loc": [
+          "body",
+          "centile_format",
+          1
+        ],
+        "msg": "CDC BMI cannot be plotted at SDS 20. Try an SDS closer to 0.",
+        "type": "value_error"
+      }
+    ]
+  },
+  "content_type": "application/json",
+  "status_code": 422
+}
