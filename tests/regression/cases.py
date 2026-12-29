@@ -216,6 +216,24 @@ def chart_coordinate_cases():
                 },
             }
         )
+    for reference, label, values, is_sds in [
+        ("trisomy-21", "invalid_centiles", [0, 50, 100], False),
+        ("cdc", "nonfinite_sds_result", [0, 20], True),
+    ]:
+        cases.append(
+            {
+                "id": f"chart/{reference}/male/bmi/{label}",
+                "prefix": REFERENCE_PREFIX[reference],
+                "endpoint": "/chart-coordinates",
+                "method": "POST",
+                "body": {
+                    "sex": "male",
+                    "measurement_method": "bmi",
+                    "is_sds": is_sds,
+                    "centile_format": values,
+                },
+            }
+        )
     return cases
 
 
@@ -284,6 +302,15 @@ def fictional_child_cases():
                 },
             }
         )
+    cases.append(
+        {
+            "id": "fictional/cdc/male/bmi/nonfinite_sds_result",
+            "prefix": "/cdc",
+            "endpoint": "/fictional-child-data",
+            "method": "POST",
+            "body": {"measurement_method": "bmi", "sex": "male", "start_sds": 9},
+        }
+    )
     return cases
 
 

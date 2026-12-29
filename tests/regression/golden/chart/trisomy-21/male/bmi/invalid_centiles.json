@@ -1,0 +1,28 @@
+{
+  "body": {
+    "detail": [
+      {
+        "input": 0.0,
+        "loc": [
+          "body",
+          "centile_format",
+          0
+        ],
+        "msg": "Use a centile greater than 0 and less than 100, for example 50.",
+        "type": "value_error"
+      },
+      {
+        "input": 100.0,
+        "loc": [
+          "body",
+          "centile_format",
+          2
+        ],
+        "msg": "Use a centile greater than 0 and less than 100, for example 50.",
+        "type": "value_error"
+      }
+    ]
+  },
+  "content_type": "application/json",
+  "status_code": 422
+}

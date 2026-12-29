@@ -1,12 +1,15 @@
 # standard imports
 import json
+from math import isfinite
 from pathlib import Path
 import os
 import secrets
 
 # third party imports
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exception_handlers import http_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
@@ -78,6 +81,17 @@ async def include_github_sha_for_prout(request, call_next):
         response.headers["X-Git-Revision"] = API_SERVER_COMMIT
 
     return response
+
+
+@app.exception_handler(RequestValidationError)
+async def request_validation_error_handler(request: Request, exception: RequestValidationError):
+    # A JSON number such as 1e400 can overflow before schema validation. Even
+    # malformed inputs can be echoed as a whole list or object in a 422.
+    detail = jsonable_encoder(
+        exception.errors(),
+        custom_encoder={float: lambda value: value if isfinite(value) else None},
+    )
+    return JSONResponse(status_code=422, content={"detail": detail})
 
 
 @app.exception_handler(StarletteHTTPException)

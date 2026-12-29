@@ -22,6 +22,7 @@ from rcpchgrowth.constants.reference_constants import WHO
 from schemas import MeasurementRequest, BulkMeasurementRequest, ChartCoordinateRequest, FictionalChildRequest
 from .validate_observation_value import validate_observation_value, MAX_BULK_OBSERVATIONS, validate_bulk_observations
 from .utils import format_error
+from .plottable import chart_error, chart_response, fictional_response
 
 # set up the API router
 who = APIRouter(
@@ -233,11 +234,8 @@ def who_chart_coordinates(chartParams: ChartCoordinateRequest):
                 sex=chartParams.sex,
                 is_sds=chartParams.is_sds,
             )
-        except:
-            raise HTTPException(
-                status_code=422,
-                detail=f"Error creating {chartParams.sex} {chartParams.measurement_method} WHO chart on the server, using {chartParams.centile_format} centile format.",
-            )
+        except Exception as exc:
+            raise chart_error("WHO", chartParams) from exc
     else:
         chart_data_file = Path(
             f"chart-data/{chartParams.centile_format}-{constants.WHO}-{chartParams.sex}-{chartParams.measurement_method}.json"
@@ -256,7 +254,7 @@ def who_chart_coordinates(chartParams: ChartCoordinateRequest):
                 status_code=422,
                 detail=f"Item not found: chart-data/{chartParams.centile_format}-{constants.WHO}-{chartParams.sex}-{chartParams.measurement_method}.json",
             )
-    return {"centile_data": chart_data}
+    return chart_response("WHO", chartParams, chart_data)
 
 
 @who.post(
@@ -285,9 +283,9 @@ def fictional_child_data(fictional_child_request: FictionalChildRequest):
             noise_range=fictional_child_request.noise_range,
             reference=constants.WHO,
         )
-        return life_course_fictional_child_data
     except:
         raise HTTPException(
             status_code=422,
             detail=f"Not possible to create WHO fictional child data.",
         )
+    return fictional_response("WHO", fictional_child_request, life_course_fictional_child_data)
