@@ -3802,7 +3802,20 @@
         }
       }
     ],
-    "mid_parental_height_upper_value": 173.1
+    "mid_parental_height_upper_value": 173.1,
+    "provenance": {
+      "api_server": {
+        "commit": "<api-server-commit>",
+        "name": "rcpch/digital-growth-charts-server",
+        "version": "<api-server-version>"
+      },
+      "calculation_engine": {
+        "commit": "<calculation-engine-commit>",
+        "name": "rcpch/rcpchgrowth-python",
+        "version": "<calculation-engine-version>"
+      },
+      "growth_reference": "who"
+    }
   },
   "content_type": "application/json",
   "status_code": 200

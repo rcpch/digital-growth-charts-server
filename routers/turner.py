@@ -3,12 +3,10 @@ Turner router
 """
 
 # Standard imports
-import json
-from pathlib import Path
 from typing import List
 
 # Third party imports
-from fastapi import APIRouter, Body, HTTPException, Depends
+from fastapi import APIRouter, Body, HTTPException, Depends, Request
 from schemas.response_schema_classes import Centile_Data, MeasurementObject, BulkMeasurementObject
 
 # RCPCH imports
@@ -21,7 +19,7 @@ from rcpchgrowth import (
 from rcpchgrowth.constants.reference_constants import TURNERS
 from schemas import MeasurementRequest, BulkMeasurementRequest, ChartCoordinateRequest, FictionalChildRequest
 from .validate_observation_value import validate_observation_value, MAX_BULK_OBSERVATIONS, validate_bulk_observations
-from .utils import format_error
+from .utils import format_error, calculation_engine_provenance, get_named_chart
 
 # set up the API router
 turners = APIRouter(
@@ -179,7 +177,7 @@ async def turner_bulk_calculation(
 @turners.post(
     "/chart-coordinates", tags=["turners-syndrome"], response_model=Centile_Data
 )
-def turner_chart_coordinates(chartParams: ChartCoordinateRequest):
+def turner_chart_coordinates(chartParams: ChartCoordinateRequest, request: Request):
     """
     ## Turner's Syndrome Chart Coordinates data.
 
@@ -229,25 +227,11 @@ def turner_chart_coordinates(chartParams: ChartCoordinateRequest):
                 detail=f"Error creating {chartParams.sex} {chartParams.measurement_method} Turner's syndrome chart on the server, using {chartParams.centile_format} centile format.",
             )
     else:
-        chart_data_file = Path(
-            f"chart-data/{chartParams.centile_format}-{constants.TURNERS}-{chartParams.sex}-{chartParams.measurement_method}.json"
-        )
-        if chart_data_file.exists():
-            print(
-                f"Chart data file exists for {chartParams.centile_format}-{constants.TURNERS}-{chartParams.sex}-{chartParams.measurement_method}."
-            )
-            with open(
-                f"chart-data/{chartParams.centile_format}-{constants.TURNERS}-{chartParams.sex}-{chartParams.measurement_method}.json",
-                "r",
-            ) as file:
-                chart_data = json.load(file)
-        else:
-            raise HTTPException(
-                status_code=422,
-                detail=f"Item not found: chart-data/{chartParams.centile_format}-{constants.TURNERS}-{chartParams.sex}-{chartParams.measurement_method}.json",
-            )
-
-    return {"centile_data": chart_data}
+        chart_data = get_named_chart(request, TURNERS, chartParams)
+    return {
+        "centile_data": chart_data,
+        "provenance": calculation_engine_provenance(growth_reference=TURNERS),
+    }
 
 
 @turners.post(

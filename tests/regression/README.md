@@ -32,7 +32,9 @@ git diff -- tests/regression/golden
 s/test tests/regression/test_api_regression.py
 ```
 
-`s/regression-accept` requires an explicit acceptance flag internally, replaces stale fixtures, and refuses to accept any new 5xx or non-JSON response. Two pre-existing 500 cases are temporarily allowlisted and tracked by [issue #285](https://github.com/rcpch/digital-growth-charts-server/issues/285); their exact current responses remain protected by goldens and no other server errors are permitted. The only build-dependent response value is `provenance.api_server.commit`: comparisons permit one valid 40-character Git commit to replace another, while still requiring the field, its format, and all other provenance values.
+`s/regression-accept` requires an explicit acceptance flag internally, replaces stale fixtures, and refuses to accept any new 5xx or non-JSON response. No server errors are allowlisted.
+
+The named chart fixtures are independent of the API's in-memory charts. When an engine upgrade changes them, compare points by reference component, sex, method, centile, SDS and exact age. Report grid changes separately. Check both sides of a reference change, including the two CDC height values at age two. Preserve `null` points where a curve is undefined. See the [chart-coordinate review procedure](../../spec/chart-coordinate-lifecycle.md#historical-comparison-and-clinical-review).
 
 Golden changes are evidence of an observable contract change, not proof that the new output is correct. Numerical changes need clinical or reference evidence, and intentional schema/error changes need an explanation in the pull request.
 

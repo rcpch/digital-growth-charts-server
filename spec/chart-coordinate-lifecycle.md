@@ -1,6 +1,6 @@
 # Chart-coordinate lifecycle
 
-**Status: discussion draft.** This document plans chart-coordinate deduplication, testing, provenance, and optimisation under roadmap R11.
+**Status: R11 in progress.** The API implements in-memory generation and response provenance. The Component build, benchmark and rollout sections describe proposed work.
 
 It does **not** authorise:
 
@@ -17,7 +17,7 @@ It does **not** authorise:
 - **Remove generated server coordinates from Git only after** preserving the evidence needed to compare historical and freshly generated output.
 - **Treat changed curves as a clinical-data review, not a fixture refresh.** Even expected bug fixes need traceable evidence; unexpected discrepancies need investigation.
 
-## Evidence and assumptions
+## Evidence and assumptions before the server change
 
 | Observation | Evidence status | Follow-up |
 | --- | --- | --- |
@@ -59,7 +59,9 @@ Two things still need deciding before this is implementable:
 - **Do the generated `.ts` modules stay tracked in Git**, committed by the CI step (reviewable diffs, but a bot-authored commit in history), **or become a release-time-only artifact** that's generated and packaged but never committed? Shipping the data in the npm package is a separate decision from storing it in Git.
 - Existing published Component versions are already frozen with today's (partly stale, partly mismatched-convention) bundled data and must be included in any impact assessment - this CI step only fixes new releases going forward.
 
-## Proposed server startup lifecycle
+## Server startup lifecycle
+
+FastAPI's lifespan handler in `main.py` publishes `app.state.chart_data` after `chart_data_cache.py` validates all 164 charts. Each of four named formats covers both sexes and four measurement methods for five references, plus female height for Turner. `extended-who-centiles` remains unsupported pending R2. If lifespan is disabled, requests including `/` receive 503.
 
 1. Resolve the installed engine version and build identity, and enumerate the supported coordinate-generation matrix. Explicitly exclude unsupported combinations rather than swallowing generation failures.
 2. Generate the complete required set **once, in memory**, on **every** application-instance startup. Nothing is written to disk - there is no staging directory, no writable-runtime-location requirement, and no stale-file problem to solve, because there is no file.
@@ -80,7 +82,7 @@ Azure startup/readiness probes must allow the measured cold-start budget while s
 
 ### Repository layout
 
-No runtime directory is needed at all under this design - nothing is generated to disk. `chart-data/` (or whatever the committed historical directory is called) is a pre-migration artifact only, in scope for removal once the historical comparison (below) is complete and the in-memory generation is proven equivalent. This replaces the earlier README/`.gitignore` proposal for a disk-cache directory.
+The historical `chart-data/` files remain available in Git at `61b8faf`. The running API has no chart directory. The reviewed responses in `tests/regression/golden/` are test expectations and are never loaded by the server.
 
 ## Historical comparison and clinical review
 
@@ -127,27 +129,17 @@ Keep the current API regression and supported React profile gates, but add the m
 
 ## Provenance across endpoints
 
-Currently:
+The server uses the same `Provenance` schema for measurements, chart coordinates and mid-parental height. `growth_reference` names the reference, `calculation_engine` identifies the engine that produced the result and `api_server` identifies the serving build. Retain the request with the response to distinguish named collections from custom centile and SDS lists.
 
-- chart-coordinate responses contain only `centile_data` (no provenance)
-- mid-parental-height responses also lack provenance
-- calculation, bulk-measurement, and fictional-measurement responses already carry measurement provenance
+| Response | JSON provenance | HTTP provenance |
+| --- | --- | --- |
+| Calculation, named or custom chart, mid-parental height | Top-level `provenance` | Both builds and growth reference |
+| Bulk or fictional series | On each successful measurement | Both builds and growth reference, including empty series and batches containing only errors |
+| Error, OpenAPI or health response | Existing body unchanged | Both builds only |
 
-**Goal: traceability for every calculated result, including utilities.**
+`X-API-Server-Version` and `X-Git-Revision` identify the server. `X-Calculation-Engine-Version` and `X-Calculation-Engine-Commit` identify the installed engine, even when validation stopped the request before calculation. Successful POSTs also return `X-Growth-Reference`. These guarantees cover responses produced by the application. Gateways can generate their own responses.
 
-For cached coordinates, distinguish two kinds of provenance:
-
-- **generation provenance** - the engine identity and generation specification that produced the artifact
-- **serving provenance** - the API build that's returning it
-
-For React bundles, retain the original generation identity alongside the component release identity. Never imply that the currently running engine generated an older cached or bundled artifact.
-
-Before implementation, design the exact response schema:
-
-- Reuse established producer identities where appropriate - don't invent a calculation-engine identity for a utility that never calls the engine.
-- Inventory every operation and decide where metadata belongs: an envelope, each measurement, a bundle manifest, or response headers.
-- Define explicit treatment for error responses and the OpenAPI/health endpoint.
-- Avoid recursively embedding the schema in its own provenance, or breaking existing array/error contracts merely to add an envelope.
+For React bundles, retain the original generation identity alongside the component release identity. Never imply that the currently running engine generated an older bundled chart.
 
 Adding JSON fields can affect strict consumers, signatures, snapshots, and payload size even when nominally additive. Before shipping: validate OpenAPI/APIM import, supported consumers, and golden normalisation; update documentation; agree release/versioning and communication requirements. Metadata must never reveal credentials, internal infrastructure addresses, or patient data.
 
@@ -199,13 +191,13 @@ Use results to identify bottlenecks and set a startup budget. If full in-memory 
 - Which exact React generation transformations and datasets should become part of the shared generation specification?
 - Should the Component's CI-generated modules stay tracked in Git (reviewable diffs, bot-authored commits) or be produced only at release time as an unreviewed build artifact with an independent fixture-based check instead?
 - Which `rcpchgrowth` version should the Component's CI step pin to, and how does that pin get bumped - manually reviewed, or automatically tracking the server's own dependency version?
-- Which provenance fields belong in coordinate/utility JSON versus artifact manifests or headers, and which consumers require compatibility testing?
+- How should the Component record provenance for its generated modules?
 - Who owns the clinical comparison review and internal incident escalation, and what evidence is needed before releasing changed curves?
 - What benchmark corpus, repetitions, and hardware baseline make performance comparisons useful without turning CI into a noisy timing gate?
 
 ## Definition of done
 
-This planning document claims none of these as done. Completion requires evidence for:
+Completion across the API and Component requires evidence for:
 
 - freshness
 - reviewed numerical changes

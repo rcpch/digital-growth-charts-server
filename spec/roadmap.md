@@ -8,7 +8,7 @@ Legend: [x] done, [~] in progress, [ ] not started
 
 - [ ] **R2 - Decide the fate of `extended-who-centiles`**
 
-  `schemas/request_validation_classes.py` accepts `extended-who-centiles`, but the repository has no corresponding static chart assets, so every request for the format returns 422. Determine whether integrations use or require it. Either implement it end to end, including the prerequisite `rcpchgrowth` support for `EXTENDED_WHO_CENTILES`, generated assets, contract tests, and component compatibility, or remove it from the accepted request schema and OpenAPI document.
+  `schemas/request_validation_classes.py` accepts `extended-who-centiles` and `rcpchgrowth` 4.6.6 defines the collection. The API excludes it from startup generation and returns 422 for requests using it. Determine whether integrations need it. Either validate and support it through startup generation, contract tests and component compatibility, or remove it from the accepted request schema and OpenAPI document.
 
 ## Deployment assurance
 
@@ -18,11 +18,11 @@ Legend: [x] done, [~] in progress, [ ] not started
 
 ## Chart-data lifecycle
 
-- [ ] **R11 - Replace checked-in generated chart coordinates with an explicit cache strategy**
+- [~] **R11 - Generate named chart coordinates in memory and identify the builds behind API responses**
 
-  The server currently persists generated chart-line coordinates as JSON under `chart-data/`, generates files only when they are absent, and serves existing files instead of recalculating the default centile collections. This makes the files an implicit cache with no invalidation when `rcpchgrowth` changes, as demonstrated by the corrected WHO age step tracked in React component [#224](https://github.com/rcpch/digital-growth-charts-react-component-library/issues/224). The API can calculate these coordinates on demand, while the React component separately bundles them to avoid repeated API calls and tracks dynamic loading in [#99](https://github.com/rcpch/digital-growth-charts-react-component-library/issues/99).
+  The server generates and validates all 164 named charts during each worker's startup. The worker keeps them in memory and calculates custom lists on demand. This prevents a stored chart surviving an engine upgrade. Every API response identifies the server and engine builds. Chart and mid-parental-height results also carry the same JSON provenance as measurements.
 
-  Planning is recorded in [Chart-coordinate lifecycle](chart-coordinate-lifecycle.md). The preferred direction is to generate the full coordinate set once per running server process, held in memory only - no disk persistence, since there's no measurable advantage to writing it to disk and a real risk of a process silently serving coordinates from a stale engine version. React keeps its bundled curves and avoids additional billable API calls; the leading proposal there is a CI build step in the Component repository that regenerates the bundle from a pinned `rcpchgrowth` release, rather than a hand-maintained or manually-regenerated dataset. Before implementation, preserve and compare historical output with fresh generation, review discrepancies for clinical significance, benchmark startup and representative API operations, and agree provenance and readiness/failure contracts. Acceptance requires reproducible generation, freshness tests, independently reviewed coordinate expectations, coordinate-specific React rendering checks, the API regression suite, and all supported compatibility profiles to pass. Runtime implementation remains outstanding.
+  [Chart-coordinate lifecycle](chart-coordinate-lifecycle.md) records the comparison procedure and remaining work. React keeps its bundled curves to avoid additional billable requests. Reproducible Component builds and direct rendering checks for the generated curves remain separate work. Representative benchmarks and deployment readiness checks are still required before rollout.
 
 ## Restricted reference removal
 

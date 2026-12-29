@@ -1,0 +1,165 @@
+{
+  "body": {
+    "results": [
+      {
+        "birth_data": {
+          "birth_date": "2015-06-15",
+          "estimated_date_delivery": "2015-06-15",
+          "estimated_date_delivery_string": "Mon 15 June, 2015",
+          "gestation_days": 0,
+          "gestation_weeks": 40,
+          "sex": "female"
+        },
+        "bone_age": {
+          "bone_age": null,
+          "bone_age_centile": null,
+          "bone_age_sds": null,
+          "bone_age_text": null,
+          "bone_age_type": null
+        },
+        "child_observation_value": {
+          "measurement_method": "height",
+          "observation_value": 119.5,
+          "observation_value_error": null
+        },
+        "events_data": {
+          "events_text": null
+        },
+        "measurement_calculated_values": {
+          "chronological_centile": 50.3155,
+          "chronological_centile_band": "This height measurement is on or near the 50th centile.",
+          "chronological_measurement_error": null,
+          "chronological_percentage_median_bmi": null,
+          "chronological_sds": 0.007908084449083395,
+          "corrected_centile": 50.3155,
+          "corrected_centile_band": "This height measurement is on or near the 50th centile.",
+          "corrected_measurement_error": null,
+          "corrected_percentage_median_bmi": null,
+          "corrected_sds": 0.007908084449083395
+        },
+        "measurement_dates": {
+          "chronological_calendar_age": "10 years",
+          "chronological_decimal_age": 10.001368925393566,
+          "chronological_decimal_age_error": null,
+          "comments": {
+            "clinician_chronological_decimal_age_comment": "Born Term. No correction has been made for gestation.",
+            "clinician_corrected_decimal_age_comment": "Born at term. No correction has been made for gestation.",
+            "lay_chronological_decimal_age_comment": "Your child was born on their due date.",
+            "lay_corrected_decimal_age_comment": "Your child was born on their due date."
+          },
+          "corrected_calendar_age": "10 years",
+          "corrected_decimal_age": 10.001368925393566,
+          "corrected_decimal_age_error": null,
+          "corrected_gestational_age": {
+            "corrected_gestation_days": null,
+            "corrected_gestation_weeks": null
+          },
+          "observation_date": "2025-06-15"
+        },
+        "plottable_data": {
+          "centile_data": {
+            "chronological_decimal_age_data": {
+              "age_error": null,
+              "age_type": "chronological_age",
+              "b": null,
+              "bone_age_centile": null,
+              "bone_age_label": null,
+              "bone_age_sds": null,
+              "bone_age_type": null,
+              "calendar_age": "10 years",
+              "centile": 50.3155,
+              "centile_band": "This height measurement is on or near the 50th centile.",
+              "clinician_comment": "Born Term. No correction has been made for gestation.",
+              "events_text": null,
+              "lay_comment": "Your child was born on their due date.",
+              "observation_error": null,
+              "observation_value_error": null,
+              "sds": 0.007908084449083395,
+              "x": 10.001368925393566,
+              "y": 119.5
+            },
+            "corrected_decimal_age_data": {
+              "age_error": null,
+              "age_type": "corrected_age",
+              "b": null,
+              "bone_age_centile": null,
+              "bone_age_label": null,
+              "bone_age_sds": null,
+              "bone_age_type": null,
+              "calendar_age": "10 years",
+              "centile": 50.3155,
+              "centile_band": "This height measurement is on or near the 50th centile.",
+              "clinician_comment": "Born at term. No correction has been made for gestation.",
+              "corrected_gestational_age": "",
+              "events_text": null,
+              "lay_comment": "Your child was born on their due date.",
+              "observation_error": null,
+              "observation_value_error": null,
+              "sds": 0.007908084449083395,
+              "x": 10.001368925393566,
+              "y": 119.5
+            }
+          },
+          "sds_data": {
+            "chronological_decimal_age_data": {
+              "age_error": null,
+              "age_type": "chronological_age",
+              "b": null,
+              "bone_age_centile": null,
+              "bone_age_label": null,
+              "bone_age_sds": null,
+              "bone_age_type": null,
+              "calendar_age": "10 years",
+              "centile": 50.3155,
+              "centile_band": "This height measurement is on or near the 50th centile.",
+              "clinician_comment": "Born Term. No correction has been made for gestation.",
+              "events_text": null,
+              "lay_comment": "Your child was born on their due date.",
+              "observation_error": null,
+              "observation_value_error": null,
+              "sds": null,
+              "x": 10.001368925393566,
+              "y": 0.007908084449083395
+            },
+            "corrected_decimal_age_data": {
+              "age_error": null,
+              "age_type": "corrected_age",
+              "b": null,
+              "bone_age_centile": null,
+              "bone_age_label": null,
+              "bone_age_sds": null,
+              "bone_age_type": null,
+              "calendar_age": "10 years",
+              "centile": 50.3155,
+              "centile_band": "This height measurement is on or near the 50th centile.",
+              "clinician_comment": "Born at term. No correction has been made for gestation.",
+              "corrected_gestational_age": "",
+              "events_text": null,
+              "lay_comment": "Your child was born on their due date.",
+              "observation_error": null,
+              "observation_value_error": null,
+              "sds": null,
+              "x": 10.001368925393566,
+              "y": 0.007908084449083395
+            }
+          }
+        },
+        "provenance": {
+          "api_server": {
+            "commit": "<api-server-commit>",
+            "name": "rcpch/digital-growth-charts-server",
+            "version": "<api-server-version>"
+          },
+          "calculation_engine": {
+            "commit": "<calculation-engine-commit>",
+            "name": "rcpch/rcpchgrowth-python",
+            "version": "<calculation-engine-version>"
+          },
+          "growth_reference": "turners-syndrome"
+        }
+      }
+    ]
+  },
+  "content_type": "application/json",
+  "status_code": 200
+}

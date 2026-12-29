@@ -1,19 +1,19 @@
 # standard imports
-import json
-from pathlib import Path
+from contextlib import asynccontextmanager
 import os
 import secrets
 
 # third party imports
-from fastapi import FastAPI, Request
+from fastapi import APIRouter, Depends, FastAPI, Request, Response
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.openapi.utils import get_openapi
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 # local / rcpch imports
-from rcpchgrowth import chart_functions, constants
+from rcpchgrowth import constants
+from chart_data_cache import generate_chart_data_cache
 from routers import (
     cdc,
     format_error,
@@ -26,6 +26,7 @@ from routers import (
 )
 from schemas import UnprocessableEntityResponse
 from server_metadata import API_SERVER_COMMIT, API_SERVER_VERSION
+from routers.utils import CALCULATION_ENGINE_COMMIT, CALCULATION_ENGINE_VERSION
 
 
 version = API_SERVER_VERSION
@@ -39,8 +40,21 @@ def load_authorization_keys():
 
 authorization_keys = load_authorization_keys()
 
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Uvicorn waits for startup to complete before accepting connections.
+    # Publish nothing until every supported chart has passed validation.
+    app.state.chart_data = generate_chart_data_cache()
+    try:
+        yield
+    finally:
+        del app.state.chart_data
+
+
 # Declare the FastAPI app
 app = FastAPI(
+        lifespan=lifespan,
         openapi_url="/",
         redoc_url=None,
         license_info={
@@ -49,6 +63,13 @@ app = FastAPI(
             },
     )
 
+BUILD_HEADERS = {
+    "X-Git-Revision": API_SERVER_COMMIT,
+    "X-API-Server-Version": API_SERVER_VERSION,
+    "X-Calculation-Engine-Commit": CALCULATION_ENGINE_COMMIT,
+    "X-Calculation-Engine-Version": CALCULATION_ENGINE_VERSION,
+}
+
 # Set up CORS middleware
 app.add_middleware(
     CORSMiddleware,
@@ -56,7 +77,9 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=[*BUILD_HEADERS, "X-Growth-Reference"],
 )
+
 
 @app.middleware("http")
 async def authorization_key_middleware(request, call_next):
@@ -70,14 +93,24 @@ async def authorization_key_middleware(request, call_next):
 
     return JSONResponse(status_code=403, content={"detail": "Forbidden"})
 
-@app.middleware("http")
-async def include_github_sha_for_prout(request, call_next):
-    response = await call_next(request)
-    
-    if request.url.path == '/':
-        response.headers["X-Git-Revision"] = API_SERVER_COMMIT
 
+@app.middleware("http")
+async def include_provenance(request: Request, call_next):
+    # Also fail closed if a server is configured to skip ASGI lifespan.
+    if not hasattr(request.app.state, "chart_data"):
+        response = JSONResponse(status_code=503, content={"detail": "Chart data unavailable"})
+    else:
+        response = await call_next(request)
+    # Errors, the OpenAPI document and empty arrays have no measurement object.
+    response.headers.update(BUILD_HEADERS)
     return response
+
+
+@app.exception_handler(500)
+async def internal_server_error(request: Request, exception: Exception):
+    # Starlette handles uncaught exceptions outside the HTTP middleware.
+    # Preserve its default body and let the server log the original error.
+    return PlainTextResponse("Internal Server Error", status_code=500, headers=BUILD_HEADERS)
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -108,12 +141,24 @@ unprocessable_entity_response = {
     }
 }
 
-app.include_router(uk_who, responses=unprocessable_entity_response)
-app.include_router(turners, responses=unprocessable_entity_response)
-app.include_router(trisomy_21, responses=unprocessable_entity_response)
-app.include_router(trisomy_21_aap, responses=unprocessable_entity_response)
-app.include_router(cdc, responses=unprocessable_entity_response)
-app.include_router(who, responses=unprocessable_entity_response)
+
+def include_reference_router(router: APIRouter, reference: str):
+    async def identify_reference(response: Response):
+        response.headers["X-Growth-Reference"] = reference
+
+    app.include_router(
+        router,
+        responses=unprocessable_entity_response,
+        dependencies=[Depends(identify_reference)],
+    )
+
+
+include_reference_router(uk_who, constants.UK_WHO)
+include_reference_router(turners, constants.TURNERS)
+include_reference_router(trisomy_21, constants.TRISOMY_21)
+include_reference_router(trisomy_21_aap, constants.TRISOMY_21_AAP)
+include_reference_router(cdc, constants.CDC)
+include_reference_router(who, constants.WHO)
 app.include_router(utilities, responses=unprocessable_entity_response)
 
 
@@ -151,6 +196,15 @@ def custom_openapi():
     }
     openapi_schema["security"] = [{"apiKey": []}]
 
+    for path in openapi_schema["paths"].values():
+        for method, operation in path.items():
+            for status, response in operation["responses"].items():
+                headers = response.setdefault("headers", {})
+                for name in BUILD_HEADERS:
+                    headers[name] = {"schema": {"type": "string"}}
+                if method == "post" and status == "200":
+                    headers["X-Growth-Reference"] = {"schema": {"type": "string"}}
+
     app.openapi_schema = openapi_schema
     return app.openapi_schema
 
@@ -166,37 +220,3 @@ def root():
     * The root `/` API endpoint returns the openAPI3 specification in JSON format
     """
     return
-
-
-# Generate and store the chart plotting data for the centile background curves.
-# This data is only generated once and then is stored and served from file.
-def generate_and_store_chart_data(overwrite=False):
-    for centile_format in [constants.COLE_TWO_THIRDS_SDS_NINE_CENTILES, constants.THREE_PERCENT_CENTILES, constants.FIVE_PERCENT_CENTILES, constants.EIGHTY_FIVE_PERCENT_CENTILES]:
-        for reference in constants.REFERENCES:
-            for sex in constants.SEXES:
-                for measurement_method in constants.MEASUREMENT_METHODS:
-                    # Don't generate files for Turner's for references we don't have (males or non-height measurements)
-                    if reference == "turners-syndrome" and (sex != "female" or measurement_method != "height"):
-                        continue
-                    chart_data_file = Path(
-                        f'chart-data/{centile_format}-{reference}-{sex}-{measurement_method}.json')
-                    if chart_data_file.exists() and not overwrite:
-                        print(f'Chart data file exists for {centile_format}-{reference}-{sex}-{measurement_method}.')
-                    else:
-                        print(f'Chart data file does not exist for {centile_format}-{reference}-{sex}-{measurement_method}')
-                        try:
-                            chart_data = chart_functions.create_chart(
-                                reference,
-                                measurement_method=measurement_method,
-                                sex=sex,
-                                centile_format=centile_format
-                            )
-                            script_dir = os.path.dirname(__file__)
-                            path = os.path.join(script_dir, f'chart-data/{centile_format}-{reference}-{sex}-{measurement_method}.json')
-                            with open(path, 'w') as file:
-                                file.write(json.dumps(chart_data, indent=4))
-                            print(f'chart data file created for {centile_format}-{reference}-{sex}-{measurement_method}')
-                        except Exception as error:
-                            print(f'Chart data not created due to: {error}')
-
-generate_and_store_chart_data()

@@ -4,7 +4,7 @@ Utilities router
 # standard library imports
 
 # Third party imports
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 
 # RCPCH imports
 from rcpchgrowth import sds_for_measurement, constants, centile
@@ -12,7 +12,7 @@ from rcpchgrowth.global_functions import measurement_from_sds
 from rcpchgrowth.chart_functions import create_chart
 from rcpchgrowth import lower_and_upper_limits_of_expected_height_z, mid_parental_height_z
 from schemas import MidParentalHeightRequest, MidParentalHeightResponse
-from .utils import format_error
+from .utils import format_error, calculation_engine_provenance
 
 # set up the API router
 utilities = APIRouter(
@@ -23,7 +23,7 @@ utilities = APIRouter(
 @utilities.post(
     "/mid-parental-height", tags=["utilities"], response_model=MidParentalHeightResponse
 )
-def mid_parental_height_endpoint(mid_parental_height_request: MidParentalHeightRequest):
+def mid_parental_height_endpoint(mid_parental_height_request: MidParentalHeightRequest, response: Response):
     """
     ## Mid-parental-height Endpoint
 
@@ -181,7 +181,9 @@ def mid_parental_height_endpoint(mid_parental_height_request: MidParentalHeightR
             requested_sds=mph_sds,
         )
 
+    response.headers["X-Growth-Reference"] = reference
     return {
+        "provenance": calculation_engine_provenance(growth_reference=reference),
         "mid_parental_height": round(mph, 1),
         "mid_parental_height_sds": round(mph_sds, 3),
         "mid_parental_height_centile": round(mph_centile, 2),
