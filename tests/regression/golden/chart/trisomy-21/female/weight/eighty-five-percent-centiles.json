@@ -14545,7 +14545,20 @@
           "male": null
         }
       }
-    ]
+    ],
+    "provenance": {
+      "api_server": {
+        "commit": "<api-server-commit>",
+        "name": "rcpch/digital-growth-charts-server",
+        "version": "<api-server-version>"
+      },
+      "calculation_engine": {
+        "commit": "<calculation-engine-commit>",
+        "name": "rcpch/rcpchgrowth-python",
+        "version": "<calculation-engine-version>"
+      },
+      "growth_reference": "trisomy-21"
+    }
   },
   "content_type": "application/json",
   "status_code": 200

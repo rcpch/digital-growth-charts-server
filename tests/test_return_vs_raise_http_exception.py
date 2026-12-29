@@ -7,7 +7,7 @@ were being *returned* from three call sites per router (18 occurrences
 across cdc.py, trisomy21.py, trisomy21aap.py, turner.py, ukwho.py, who.py):
 
   1. chart-coordinates, custom centile/SDS list -> create_chart() raises
-  2. chart-coordinates, standard centile format -> chart asset file missing
+  2. chart-coordinates, standard centile format -> unsupported format
   3. fictional-child-data -> generate_fictional_child_data() raises
 
 Each of these endpoints declares a `response_model` (`Centile_Data` or
@@ -21,9 +21,7 @@ turning the intended 422 into an unhandled 500. Confirmed live:
        {'input': HTTPException(status_code=422, detail='Item not found: ...')}
     -> TestClient(raise_server_exceptions=False) reports status 500
 
-Path 1 (missing chart asset) is exercised with a real request, using
-`extended-who-centiles`, which is schema-valid but has no generated asset
-file for any reference - a reliable, natural trigger.
+Path 2 uses `extended-who-centiles`, which is schema-valid but unsupported.
 
 Paths 1 (custom-centile error) and 3 (fictional-child error) are exercised
 by monkeypatching `create_chart` / `generate_fictional_child_data` in the
@@ -56,22 +54,22 @@ ROUTERS = [
 
 
 @pytest.mark.parametrize("prefix,module_path,sex,method", ROUTERS)
-def test_chart_coordinates_returns_422_for_a_missing_asset_file(prefix, module_path, sex, method):
+def test_chart_coordinates_returns_422_for_an_unsupported_centile_format(prefix, module_path, sex, method):
     response = client.post(
         f"{prefix}/chart-coordinates",
         json={
             "sex": sex,
             "measurement_method": method,
             "is_sds": False,
-            "centile_format": "extended-who-centiles",  # schema-valid, no asset generated for it
+            "centile_format": "extended-who-centiles",
         },
     )
     assert response.status_code == 422, (
-        f"{prefix}/chart-coordinates returned {response.status_code} for a missing "
-        f"chart asset file; expected 422. A 500 here means an HTTPException object "
-        f"was returned instead of raised."
+        f"{prefix}/chart-coordinates returned {response.status_code} for an "
+        f"unsupported named centile format; expected 422. A 500 here means an "
+        f"HTTPException object was returned instead of raised."
     )
-    assert "Item not found" in response.json()["detail"][0]["msg"]
+    assert "Unsupported chart-coordinate combination" in response.json()["detail"][0]["msg"]
 
 
 @pytest.mark.parametrize("prefix,module_path,sex,method", ROUTERS)

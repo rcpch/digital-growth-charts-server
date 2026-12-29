@@ -65,101 +65,47 @@
             "bmi": [
               {
                 "centile": 3.0,
-                "data": [
-                  {
-                    "l": 3.0,
-                    "x": 2.0,
-                    "y": 14.5209
-                  }
-                ],
+                "data": [],
                 "sds": -1.88
               },
               {
                 "centile": 5.0,
-                "data": [
-                  {
-                    "l": 5.0,
-                    "x": 2.0,
-                    "y": 14.7373
-                  }
-                ],
+                "data": [],
                 "sds": -1.64
               },
               {
                 "centile": 10.0,
-                "data": [
-                  {
-                    "l": 10.0,
-                    "x": 2.0,
-                    "y": 15.0903
-                  }
-                ],
+                "data": [],
                 "sds": -1.28
               },
               {
                 "centile": 25.0,
-                "data": [
-                  {
-                    "l": 25.0,
-                    "x": 2.0,
-                    "y": 15.7416
-                  }
-                ],
+                "data": [],
                 "sds": -0.67
               },
               {
                 "centile": 50.0,
-                "data": [
-                  {
-                    "l": 50.0,
-                    "x": 2.0,
-                    "y": 16.575
-                  }
-                ],
+                "data": [],
                 "sds": 0.0
               },
               {
                 "centile": 75.0,
-                "data": [
-                  {
-                    "l": 75.0,
-                    "x": 2.0,
-                    "y": 17.5572
-                  }
-                ],
+                "data": [],
                 "sds": 0.67
               },
               {
                 "centile": 90.0,
-                "data": [
-                  {
-                    "l": 90.0,
-                    "x": 2.0,
-                    "y": 18.6096
-                  }
-                ],
+                "data": [],
                 "sds": 1.28
               },
               {
                 "centile": 95.0,
-                "data": [
-                  {
-                    "l": 95.0,
-                    "x": 2.0,
-                    "y": 19.3381
-                  }
-                ],
+                "data": [],
                 "sds": 1.64
               },
               {
                 "centile": 97.0,
-                "data": [
-                  {
-                    "l": 97.0,
-                    "x": 2.0,
-                    "y": 20.0597
-                  }
-                ],
+                "data": [],
                 "sds": 1.88
               }
             ],
@@ -10045,7 +9991,20 @@
           }
         }
       }
-    ]
+    ],
+    "provenance": {
+      "api_server": {
+        "commit": "<api-server-commit>",
+        "name": "rcpch/digital-growth-charts-server",
+        "version": "<api-server-version>"
+      },
+      "calculation_engine": {
+        "commit": "<calculation-engine-commit>",
+        "name": "rcpch/rcpchgrowth-python",
+        "version": "<calculation-engine-version>"
+      },
+      "growth_reference": "cdc"
+    }
   },
   "content_type": "application/json",
   "status_code": 200

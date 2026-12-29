@@ -280,10 +280,12 @@ class ReferenceCreate(RootModel[Dict[str, Dict]]):
 
 
 class Centile_Data(BaseModel):
+    provenance: Provenance
     centile_data: List[ReferenceCreate]
 
 
 class MidParentalHeightResponse(BaseModel):
+    provenance: Provenance
     mid_parental_height: float
     mid_parental_height_sds: float
     mid_parental_height_centile: float

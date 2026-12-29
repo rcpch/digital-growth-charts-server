@@ -13,6 +13,14 @@ s/compatibility-test  # test candidate responses against supported chart compone
 s/down    # stop it
 ```
 
+## Chart startup and provenance
+
+Each API worker generates and validates 164 named charts in memory during FastAPI startup. Allow about 40 seconds locally before `/` becomes ready. Leave ASGI lifespan enabled. If a chart fails validation, startup fails with the format, reference, sex and measurement method in the log. Restarting a worker rebuilds the charts from its installed `rcpchgrowth`. Custom centile and SDS lists are calculated on each request.
+
+Chart coordinates and mid-parental height include the same `provenance` object as individual measurements: `growth_reference`, `calculation_engine` and `api_server`. Bulk and fictional responses retain provenance on each successful measurement. Keep the original request with the result to identify the requested format and any custom lines.
+
+Every response from the API, including validation errors and the OpenAPI document, identifies the server and installed engine in `X-API-Server-Version`, `X-Git-Revision`, `X-Calculation-Engine-Version` and `X-Calculation-Engine-Commit`. Successful POST responses also include `X-Growth-Reference`, even for an empty series. These headers identify the builds handling the request. A failed request may never reach the calculation engine.
+
 ## Replacing the gateway's key
 
 In production, the server only accepts calls that carry the key API Management adds to them. Without a key set, as in local development, it accepts any call. `/` is always open, as a health check.

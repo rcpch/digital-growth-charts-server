@@ -3,12 +3,10 @@ Trisomy 21 router
 """
 
 # Standard imports
-import json
-from pathlib import Path
 from schemas.response_schema_classes import Centile_Data, MeasurementObject, BulkMeasurementObject
 
 # Third party imports
-from fastapi import APIRouter, Body, HTTPException, Depends
+from fastapi import APIRouter, Body, HTTPException, Depends, Request
 from typing import List
 from rcpchgrowth import (
     Measurement,
@@ -21,7 +19,7 @@ from rcpchgrowth.constants.reference_constants import TRISOMY_21
 # local imports
 from schemas import MeasurementRequest, BulkMeasurementRequest, ChartCoordinateRequest, FictionalChildRequest
 from .validate_observation_value import validate_observation_value, MAX_BULK_OBSERVATIONS, validate_bulk_observations
-from .utils import format_error
+from .utils import format_error, calculation_engine_provenance, get_named_chart
 
 # set up the API router
 trisomy_21 = APIRouter(
@@ -157,7 +155,7 @@ async def trisomy_21_bulk_calculation(
     return {"results": results}
 
 @trisomy_21.post("/chart-coordinates", tags=["trisomy-21"], response_model=Centile_Data)
-def trisomy_21_chart_coordinates(chartParams: ChartCoordinateRequest):
+def trisomy_21_chart_coordinates(chartParams: ChartCoordinateRequest, request: Request):
     """
     ## Trisomy-21 Chart Coordinates Data.
 
@@ -204,25 +202,11 @@ def trisomy_21_chart_coordinates(chartParams: ChartCoordinateRequest):
                 detail=f"Error creating {chartParams.sex} {chartParams.measurement_method} Trisomy 21 chart on the server, using {chartParams.centile_format} centile format.",
             )
     else:
-        chart_data_file = Path(
-            f"chart-data/{chartParams.centile_format}-{constants.TRISOMY_21}-{chartParams.sex}-{chartParams.measurement_method}.json"
-        )
-        if chart_data_file.exists():
-            print(
-                f"Chart data file exists for {chartParams.centile_format}-{constants.TRISOMY_21}-{chartParams.sex}-{chartParams.measurement_method}."
-            )
-            with open(
-                f"chart-data/{chartParams.centile_format}-{constants.TRISOMY_21}-{chartParams.sex}-{chartParams.measurement_method}.json",
-                "r",
-            ) as file:
-                chart_data = json.load(file)
-        else:
-            raise HTTPException(
-                status_code=422,
-                detail=f"Item not found: chart-data/{chartParams.centile_format}-{constants.TRISOMY_21}-{chartParams.sex}-{chartParams.measurement_method}.json",
-            )
-
-    return {"centile_data": chart_data}
+        chart_data = get_named_chart(request, TRISOMY_21, chartParams)
+    return {
+        "centile_data": chart_data,
+        "provenance": calculation_engine_provenance(growth_reference=TRISOMY_21),
+    }
 
 
 @trisomy_21.post(

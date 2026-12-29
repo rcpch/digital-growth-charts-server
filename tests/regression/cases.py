@@ -37,9 +37,7 @@ CHART_FORMATS = [
     "three-percent-centiles",
     "five-percent-centiles",
     "eighty-five-percent-centiles",
-    # "extended-who-centiles" deliberately excluded: known 500 (triage item 8).
-    # Include it once that defect is resolved, so the sweep starts asserting
-    # a 200 instead of silently continuing to skip it.
+    # "extended-who-centiles" remains unsupported pending R2.
 ]
 
 BASE_BIRTH_DATE = date(2015, 6, 15)
@@ -216,6 +214,24 @@ def chart_coordinate_cases():
                 },
             }
         )
+    for prefix, label, values, is_sds in [
+        ("/uk-who", "custom_centile", [2], False),
+        ("/turner", "custom_sds", [-1, 0, 1], True),
+    ]:
+        cases.append(
+            {
+                "id": f"chart{prefix}/female/height/{label}",
+                "prefix": prefix,
+                "endpoint": "/chart-coordinates",
+                "method": "POST",
+                "body": {
+                    "measurement_method": "height",
+                    "sex": "female",
+                    "centile_format": values,
+                    "is_sds": is_sds,
+                },
+            }
+        )
     return cases
 
 
@@ -337,6 +353,22 @@ def bulk_calculation_cases():
                 },
             }
         )
+    cases.append(
+        {
+            "id": "bulk/turner/all_valid",
+            "prefix": "/turner",
+            "endpoint": "/bulk-calculation",
+            "method": "POST",
+            "body": {
+                "birth_date": "2015-06-15",
+                "sex": "female",
+                "measurement_method": "height",
+                "observations": [
+                    {"observation_date": "2025-06-15", "observation_value": 119.5}
+                ],
+            },
+        }
+    )
     # Cardinality edges, checked once (not reference-specific behaviour).
     cases.append(
         {
